@@ -3,7 +3,15 @@
 import { FormEvent, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 
 type LoginErrors = {
   email?: string
@@ -19,13 +27,18 @@ export default function Page() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    const trimmedEmail = email.trim()
     const nextErrors: LoginErrors = {}
 
-    if (email && !email.includes("@")) {
+    if (!trimmedEmail) {
+      nextErrors.email = "Email is required."
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       nextErrors.email = "Use a valid email address."
     }
 
-    if (password && password.length < 6) {
+    if (!password) {
+      nextErrors.password = "Password is required."
+    } else if (password.length < 6) {
       nextErrors.password = "Password must be at least 6 characters."
     }
 
@@ -36,17 +49,17 @@ export default function Page() {
       return
     }
 
-    setMessage(`Signed in as ${email || "anonymous user"}.`)
+    setMessage(`Signed in as ${trimmedEmail}.`)
   }
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <div className="text-xl font-semibold">Welcome back</div>
-          <p className="text-sm text-muted-foreground">
+          <CardTitle>Welcome back</CardTitle>
+          <CardDescription>
             Sign in to continue to your workspace.
-          </p>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -54,44 +67,51 @@ export default function Page() {
             noValidate
             onSubmit={handleSubmit}
           >
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium" htmlFor="email">
-                Email
-              </label>
-              <input
+            <Field data-invalid={Boolean(errors.email)}>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <Input
                 id="email"
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+                aria-describedby={errors.email ? "email-error" : undefined}
+                aria-invalid={Boolean(errors.email)}
+                autoComplete="email"
                 placeholder="name@example.com"
-                type="text"
+                type="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  setMessage("")
+                }}
               />
-              {errors.email ? (
-                <p className="text-sm text-destructive">{errors.email}</p>
-              ) : null}
-            </div>
+              <FieldError id="email-error">{errors.email}</FieldError>
+            </Field>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium" htmlFor="password">
-                Password
-              </label>
-              <input
+            <Field data-invalid={Boolean(errors.password)}>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
                 id="password"
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+                aria-describedby={
+                  errors.password ? "password-error" : undefined
+                }
+                aria-invalid={Boolean(errors.password)}
+                autoComplete="current-password"
                 placeholder="Enter your password"
                 type="password"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setPassword(event.target.value)
+                  setMessage("")
+                }}
               />
-              {errors.password ? (
-                <p className="text-sm text-destructive">{errors.password}</p>
-              ) : null}
-            </div>
+              <FieldError id="password-error">{errors.password}</FieldError>
+            </Field>
 
             <Button type="submit">Sign in</Button>
 
             {message ? (
-              <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+              <p
+                aria-live="polite"
+                className="rounded-lg bg-muted p-3 text-sm text-muted-foreground"
+              >
                 {message}
               </p>
             ) : null}
